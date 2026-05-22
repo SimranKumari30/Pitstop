@@ -1,170 +1,440 @@
 import type {
-  Driver, Message, Task, CalEvent, Circuit,
-  ActivityItem, CircuitConfig, LapSubmission, DebriefRequest, InboxMessage,
+  Member, Room, Table, Task, Meet, Announcement, OpenPR, MergedPR, FeedItem, Shoutout,
+  CalendarEvent, RoomId, TableMessage,
 } from './types'
 
-// ── Current circuit ─────────────────────────────────────────────────────
-// Update this object each week to reconfigure the entire app.
-
-export const CURRENT_CIRCUIT: CircuitConfig = {
-  number: 2,
-  codename: 'COMMS PLATFORM',
-  description:
-    'Build a comms platform. Same vote-and-pick-a-winner format. ' +
-    'Submit repo, loom, and live URL by the deadline.',
-  deadline: new Date('2026-05-22T21:00:00Z'), // Fri 22 May, 5 pm EDT
-  lapInstructions: 'submit repo, loom + live URL for circuit 2',
+export const WORKSPACE = {
+  name: 'CommonRoom',
+  subtitle: 'Demo cohort · Week 2',
 }
 
-// ── All circuits ────────────────────────────────────────────────────────
-// Add a new entry here to unlock the next circuit in the sidebar.
+const COLORS = ['#740001', '#D97706', '#0891B2', '#E11D48', '#0EA5E9', '#65A30D', '#7C3AED', '#C8860A']
 
-export const CIRCUITS: Circuit[] = [
-  { id: 'c1', label: 'circuit 1 · PM tool',      status: 'done'   },
-  { id: 'c2', label: 'circuit 2 · comms',         status: 'active' },
-  { id: 'c3', label: 'circuit 3 · mkt',           status: 'locked' },
+export const MEMBERS: Member[] = Array.from({ length: 8 }, (_, i) => {
+  const n = i + 1
+  return {
+    id: `P${n}`,
+    name: `Person ${n}`,
+    role: n === 2 ? 'facilitator' : 'member',
+    color: COLORS[i % COLORS.length],
+    inRoom: n <= 4,
+    isCurrentUser: n === 1,
+  }
+})
+
+export const getMember = (id: string): Member | undefined =>
+  MEMBERS.find(m => m.id === id)
+
+export const currentUser = MEMBERS.find(m => m.isCurrentUser)!
+
+export const ROOMS: Room[] = [
+  { id: 'general',  label: 'general'  },
+  { id: 'sessions', label: 'sessions' },
+  { id: 'help',     label: 'help'     },
 ]
 
-// ── Full cohort roster ──────────────────────────────────────────────────
-// 17 real members from Cursor Boston Cohort 1 (sourced from the Week 1
-// PM tool at cursor-boston-w1pm-placeholder.vercel.app).
-// Roger H. is the external program facilitator / race director.
-// Set onTrack/lapSubmitted/prOpen to reflect real-time status.
-
-export const COHORT: Driver[] = [
-  // Race director — external facilitator, not counted in driver stats
-  {
-    id: 'RH', name: 'Roger H.', role: 'RACE DIRECTOR',
-    onTrack: true, lapSubmitted: false, prOpen: false,
-    color: '#6366F1',
-  },
-
-  // ── On track this circuit ────────────────────────────────────────────
-  {
-    id: 'AL', name: 'Alaska Lam',    role: 'DRIVER',
-    onTrack: true, lapSubmitted: true, prOpen: true,
-    color: '#0891B2',
-  },
-  {
-    id: 'JF', name: 'James Fleck',   role: 'DRIVER',
-    onTrack: true, lapSubmitted: false, prOpen: false,
-    color: '#16A34A',
-  },
-  {
-    id: 'SK', name: 'Simran Kumari', role: 'DRIVER',
-    onTrack: true, lapSubmitted: false, prOpen: false,
-    color: '#8B5CF6', isCurrentUser: true,
-  },
-
-  // ── In garage — Week 1 participants not yet active in circuit 2 ──────
-  { id: 'AR', name: 'Aarav Raina',     role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#D97706' },
-  { id: 'AM', name: 'Antonio Mele',    role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#E11D48' },
-  { id: 'BR', name: 'B Raghavendra',  role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#0EA5E9' },
-  { id: 'BW', name: 'Bo Wu',           role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#65A30D' },
-  { id: 'BE', name: 'Brad Egan',       role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#F97316' },
-  { id: 'BM', name: 'Brendan Erhard',  role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#7C3AED' },
-  { id: 'JL', name: 'Jon Littel',      role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#DB2777' },
-  { id: 'KV', name: 'Kristjan Varnik', role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#059669' },
-  { id: 'NC', name: 'Neha Chaudhari',  role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#CA8A04' },
-  { id: 'PS', name: 'Paramjeet Singh', role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#DC2626' },
-  { id: 'ST', name: 'Siddharth Tewari',role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#2563EB' },
-  { id: 'SA', name: 'Steffi Actor',    role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#14B8A6' },
-  { id: 'TO', name: 'Thomas Ou',       role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#9333EA' },
-  { id: 'YC', name: 'Ying Chen',       role: 'DRIVER', onTrack: false, lapSubmitted: false, prOpen: false, color: '#F59E0B' },
+export const TABLES: Table[] = [
+  { id: 't1', label: 'Table Alpha', memberIds: ['P1', 'P3', 'P4', 'P5'] },
+  { id: 't2', label: 'Table Beta',  memberIds: ['P1', 'P6', 'P7'] },
 ]
 
-// ── Lap submission ──────────────────────────────────────────────────────
-// Filled when a driver submits their lap via the #laps channel.
-
-export const LAP_SUBMISSION: LapSubmission = {
-  driverId:     '',
-  projectTitle: '',
-  pitch:        '',
-  prBranch:     '',
-  prDiff:       '',
-  tags:         [],
-  baseVotes:    0,
+export const INITIAL_TABLE_MESSAGES: Record<string, TableMessage[]> = {
+  t1: [
+    { id: 'tm1', authorId: 'P3', time: '9:30am', content: 'Let us sync on the wireframes before standup.', kind: 'message' },
+    { id: 'tm2', authorId: 'P4', time: '9:45am', content: 'Sounds good — I pushed a draft to the repo.', kind: 'message' },
+  ],
+  t2: [
+    { id: 'tm3', authorId: 'P6', time: '10:00am', content: 'Working through the sidebar tasks layout.', kind: 'message' },
+  ],
 }
 
-// ── Debrief request ─────────────────────────────────────────────────────
-// Filled when a driver sends a debrief request via Slack / #general.
-
-export const DEBRIEF_REQUEST: DebriefRequest = {
-  requesterId:  '',
-  title:        '',
-  when:         '',
-  duration:     '',
-  description:  '',
+export function getTableMembers(table: Table): Member[] {
+  return table.memberIds.map(id => getMember(id)).filter((m): m is Member => Boolean(m))
 }
 
-// ── Feed messages ────────────────────────────────────────────────────────
-// Populated at runtime when drivers post to channels.
-// Shape: { id, authorId (Driver.id), time, channel, content, cardType?, tag?, reactions?, links? }
-
-export const MESSAGES: Message[] = []
-
-// ── Inbox messages per platform ──────────────────────────────────────
-// Empty until real OAuth integration is added for each platform.
-// Discord: requires discord.com/developers OAuth2 + message.read scope
-// Slack:   requires slack.com/oauth/v2 + channels:history scope
-// Email:   requires Microsoft Graph / Gmail API integration
-
-export const INBOX_MESSAGES: Record<string, InboxMessage[]> = {
-  discord: [],
-  slack:   [],
-  email:   [],
+export function getTableOnlineMembers(table: Table): Member[] {
+  return getTableMembers(table).filter(m => m.inRoom)
 }
 
-// ── Pit crew checklist ──────────────────────────────────────────────────
-// Tasks are added here as they are auto-detected from messages,
-// or manually by the user via the + button.
+const todayISO = () => new Date().toISOString().slice(0, 10)
 
-export const TASKS: Task[] = []
+const tomorrow = () => {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
 
-// ── Race calendar events ─────────────────────────────────────────────────
-// The deadline is always shown. Other events are added as accepted debriefs,
-// standups, or announcements come in.
-
-export const CAL_EVENTS: CalEvent[] = [
+export const TASKS: Task[] = [
   {
-    label:    `circuit ${CURRENT_CIRCUIT.number} lap deadline`,
-    sub:      `${CURRENT_CIRCUIT.deadline.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })} · 5:00pm EST`,
-    barColor: '#E10600',
-    date:     CURRENT_CIRCUIT.deadline.getDate(),
+    id: 'task-1',
+    label: 'finish wireframes',
+    source: 'manual',
+    sourceTone: 'neutral',
+    due: 'today',
+    dueDate: todayISO(),
+    doneByDefault: false,
+  },
+  {
+    id: 'task-2',
+    label: 'post standup notes',
+    source: 'slack',
+    sourceTone: 'info',
+    due: 'tomorrow',
+    dueDate: tomorrow(),
+    doneByDefault: false,
   },
 ]
 
-// ── Recent activity (dashboard timeline) ────────────────────────────────
-// Derived from MESSAGES but in compact timeline form.
-
-export const RECENT_ACTIVITY: ActivityItem[] = MESSAGES.slice().reverse().map(m => ({
-  time:     m.time,
-  driverId: m.authorId,
-  label:    m.content.slice(0, 52) + (m.content.length > 52 ? '…' : ''),
-  detail:   m.tag ?? '',
-  tag:      m.tag,
-}))
-
-// ── Inbox sources ────────────────────────────────────────────────────────
-
-export const INBOX_SOURCES = [
-  { id: 'discord', glyph: '⊕', badge: 0 },
-  { id: 'slack',   glyph: '⊞', badge: 0 },
-  { id: 'email',   glyph: '✉', badge: 0 },
+export const MEETS: Meet[] = [
+  {
+    id: 'meet-1',
+    title: 'cohort standup',
+    start: new Date(new Date().setHours(10, 0, 0, 0)).toISOString(),
+    end: new Date(new Date().setHours(10, 30, 0, 0)).toISOString(),
+    hostId: 'P2',
+  },
+  {
+    id: 'meet-2',
+    title: 'pair on calendar view',
+    start: new Date(new Date().setHours(14, 0, 0, 0)).toISOString(),
+    end: new Date(new Date().setHours(15, 0, 0, 0)).toISOString(),
+    hostId: 'P3',
+  },
 ]
 
-// ── Helper: look up a driver by id ──────────────────────────────────────
-export const getDriver = (id: string): Driver | undefined =>
-  COHORT.find(d => d.id === id)
+function minsFromNow(mins: number): string {
+  return new Date(Date.now() + mins * 60_000).toISOString()
+}
 
-// ── Helper: build a dynamic calendar grid ───────────────────────────────
-// Returns an array of day numbers (or null for padding) for a given month.
-export function buildCalendarGrid(year: number, month: number): (number | null)[] {
-  const firstDow = new Date(year, month, 1).getDay()          // 0=Sun
-  const padding  = (firstDow + 6) % 7                         // shift to Mon-first
-  const days     = new Date(year, month + 1, 0).getDate()
-  return [
-    ...Array<null>(padding).fill(null),
-    ...Array.from({ length: days }, (_, i) => i + 1),
-  ]
+/** Resolve session window from item fields or linked meet */
+export function getSessionWindow(
+  item: FeedItem,
+  meets: Meet[] = MEETS,
+): { start: Date; end: Date } | null {
+  if (item.meetStart && item.meetEnd) {
+    return { start: new Date(item.meetStart), end: new Date(item.meetEnd) }
+  }
+  if (item.meetId) {
+    const meet = meets.find(m => m.id === item.meetId)
+    if (meet) return { start: new Date(meet.start), end: new Date(meet.end) }
+  }
+  return null
+}
+
+/** Upcoming or currently live — past sessions are hidden */
+export function isActiveSession(item: FeedItem, meets: Meet[] = MEETS, now = new Date()): boolean {
+  const window = getSessionWindow(item, meets)
+  if (window) return window.end > now
+  return false
+}
+
+export function getThreadRoot(threadId: string, feed: FeedItem[] = FEED): FeedItem | undefined {
+  return feed.find(item => item.id === threadId)
+}
+
+export function getThreadReplies(threadId: string, feed: FeedItem[] = FEED): FeedItem[] {
+  return feed.filter(item => item.threadId === threadId)
+}
+
+export const FEED: FeedItem[] = [
+  {
+    id: 'f1',
+    authorId: 'P2',
+    time: '9:02am',
+    roomId: 'general',
+    content: 'Week 2 kickoff — build your comms tool mockup. Share progress in #general by Friday.',
+  },
+  {
+    id: 'f2',
+    authorId: 'P3',
+    time: '9:48am',
+    roomId: 'general',
+    cardType: 'session-build',
+    projectTitle: 'ThreadBase',
+    pitch: 'Persistent threads for async cohort work — the gap Slack misses.',
+    tags: ['live', 'repo', 'loom'],
+    baseVotes: 3,
+  },
+  {
+    id: 'f3',
+    authorId: 'P4',
+    time: '10:15am',
+    roomId: 'general',
+    content: 'Anyone free to review my PR this afternoon?',
+  },
+  {
+    id: 'f4',
+    authorId: 'P5',
+    time: '11:30am',
+    roomId: 'general',
+    cardType: 'meet',
+    meetLabel: 'Office hours',
+    meetCount: 4,
+    meetStart: minsFromNow(30),
+    meetEnd: minsFromNow(90),
+  },
+  {
+    id: 'f6',
+    authorId: 'P3',
+    time: '1:45pm',
+    roomId: 'general',
+    content: 'Starting a pair session on the calendar view — jump on the meet if you want to follow along.',
+    meetId: 'meet-2',
+    meetStart: minsFromNow(120),
+    meetEnd: minsFromNow(180),
+  },
+  {
+    id: 'f5',
+    authorId: 'P6',
+    time: '12:05pm',
+    roomId: 'general',
+    cardType: 'shoutout',
+    shoutoutTargetId: 'P1',
+    shoutoutReason: 'helped debug my routing issue in 10 minutes flat',
+  },
+  {
+    id: 's1',
+    authorId: 'P2',
+    time: '10:00am',
+    roomId: 'sessions',
+    content: 'Cohort standup starting now — link is in the calendar.',
+    meetId: 'meet-1',
+    meetStart: minsFromNow(-240),
+    meetEnd: minsFromNow(-210),
+  },
+  {
+    id: 's2',
+    authorId: 'P3',
+    time: '3:00pm',
+    roomId: 'sessions',
+    content: 'Design review — join if you want feedback on your comms tool layout.',
+    meetStart: minsFromNow(45),
+    meetEnd: minsFromNow(105),
+  },
+  {
+    id: 'h1',
+    authorId: 'P7',
+    time: '9:20am',
+    roomId: 'help',
+    content: 'How do I wire room filtering so each channel shows different messages?',
+  },
+  {
+    id: 'h2',
+    authorId: 'P4',
+    time: '10:40am',
+    roomId: 'help',
+    content: 'Stuck on TypeScript errors with my FeedItem type — anyone seen this with optional cardType fields?',
+  },
+  {
+    id: 'h3',
+    authorId: 'P8',
+    time: '11:10am',
+    roomId: 'help',
+    content: 'What is the best way to share a Loom link in the build card? Mine is not rendering.',
+  },
+  {
+    id: 'h4',
+    authorId: 'P1',
+    time: '2:05pm',
+    roomId: 'help',
+    content: 'Does anyone know if we need a backend for presence, or is local state OK for the demo?',
+  },
+  {
+    id: 'h1-r1',
+    authorId: 'P2',
+    time: '9:35am',
+    roomId: 'general',
+    threadId: 'h1',
+    content: 'Filter FEED by roomId in getFeedForRoom — happy to pair on it if you are stuck.',
+  },
+]
+
+const MEETING_PATTERN = /\b(meet(ing)?|office hours|standup|stand-up|sync|call|huddle|zoom|pair session|debrief|jump on)\b/i
+
+const HELP_PATTERN = /(\?|\bhow (do|can|to)\b|\bwhat is\b|\bwhy \b|\bdoes anyone\b|\banyone\b|\bstuck on\b|\bhelp with\b|\bnot working\b|\bhaving trouble\b|\bconfused about\b)/i
+
+function itemRoom(item: FeedItem): RoomId {
+  return item.roomId ?? 'general'
+}
+
+/** Meet cards or general messages that mention a meeting */
+export function mentionsMeeting(item: FeedItem): boolean {
+  if (item.cardType === 'meet') return true
+  if (!item.content) return false
+  return MEETING_PATTERN.test(item.content)
+}
+
+/** Help-channel questions — explicit #help posts or question-shaped general messages */
+export function isHelpQuery(item: FeedItem): boolean {
+  if (itemRoom(item) === 'help') return true
+  if (item.cardType === 'meet' || item.cardType === 'shoutout' || item.cardType === 'table') return false
+  if (!item.content) return false
+  return HELP_PATTERN.test(item.content.trim())
+}
+
+export type FeedDisplayItem = FeedItem & { crossPostedFrom?: RoomId }
+
+export function getFeedForRoom(
+  roomId: RoomId,
+  feed: FeedItem[] = FEED,
+  meets: Meet[] = MEETS,
+  now = new Date(),
+): FeedDisplayItem[] {
+  if (roomId === 'general') {
+    return feed
+      .filter(item => itemRoom(item) === 'general')
+      .map(item => ({ ...item }))
+  }
+
+  if (roomId === 'sessions') {
+    return feed
+      .filter(item => {
+        if (item.threadId) return false
+        const inSessions =
+          itemRoom(item) === 'sessions' ||
+          (itemRoom(item) === 'general' && mentionsMeeting(item))
+        if (!inSessions) return false
+        return isActiveSession(item, meets, now)
+      })
+      .map(item => ({
+        ...item,
+        crossPostedFrom: itemRoom(item) === 'general' ? 'general' as RoomId : undefined,
+      }))
+  }
+
+  if (roomId === 'help') {
+    return feed
+      .filter(item => {
+        if (item.threadId || item.helpSolved) return false
+        if (itemRoom(item) === 'help') return true
+        if (itemRoom(item) === 'general' && isHelpQuery(item)) return true
+        return false
+      })
+      .map(item => ({
+        ...item,
+        crossPostedFrom: itemRoom(item) === 'general' ? 'general' as RoomId : undefined,
+      }))
+  }
+
+  return []
+}
+
+export function getRoomBadgeCount(
+  roomId: RoomId,
+  feed: FeedItem[] = FEED,
+  meets: Meet[] = MEETS,
+): number {
+  return getFeedForRoom(roomId, feed, meets).length
+}
+
+export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'a1',
+    authorId: 'P2',
+    text: 'Demo day is next Friday — make sure your live URL is in the submissions doc.',
+  },
+]
+
+export const OPEN_PRS: OpenPR[] = [
+  {
+    id: 'pr-1',
+    authorId: 'P4',
+    branch: 'feat/calendar-view',
+    status: 'ready',
+    statusLabel: 'ready for review',
+  },
+  {
+    id: 'pr-2',
+    authorId: 'P7',
+    branch: 'fix/sidebar-tasks',
+    status: 'changes',
+    statusLabel: 'changes requested',
+  },
+]
+
+export const MERGED_PRS: MergedPR[] = [
+  { id: 'm1', text: 'Person 3 merged auth stub' },
+  { id: 'm2', text: 'Person 5 merged empty-state polish' },
+]
+
+export const SHOUTOUTS: Shoutout[] = [
+  {
+    id: 'so-1',
+    fromId: 'P6',
+    toId: 'P1',
+    reason: 'helped debug my routing issue in 10 minutes flat',
+    time: '12:05pm',
+  },
+  {
+    id: 'so-2',
+    fromId: 'P1',
+    toId: 'P3',
+    reason: 'great feedback on the calendar layout',
+    time: '2:30pm',
+  },
+]
+
+export const IN_ROOM_COUNT = () => MEMBERS.filter(m => m.inRoom).length
+
+export function getReviewTasks(): Task[] {
+  return OPEN_PRS.map(pr => {
+    const author = getMember(pr.authorId)
+    const name = author?.name ?? 'Person'
+    return {
+      id: `review-${pr.id}`,
+      label: `review ${name}'s PR`,
+      source: 'github · auto',
+      sourceTone: 'info' as const,
+      due: 'today',
+      dueDate: todayISO(),
+      doneByDefault: false,
+    }
+  })
+}
+
+function parseDueDate(task: Task): Date | null {
+  if (task.dueDate) {
+    const [y, m, d] = task.dueDate.split('-').map(Number)
+    return new Date(y, m - 1, d)
+  }
+  if (task.due === 'today') return new Date()
+  return null
+}
+
+export function buildCalendarEvents(
+  tasks: Task[],
+  taskDone: Record<string, boolean>,
+  meets: Meet[],
+): CalendarEvent[] {
+  const events: CalendarEvent[] = []
+
+  for (const task of tasks) {
+    const start = parseDueDate(task)
+    if (!start) continue
+    const end = new Date(start)
+    end.setHours(23, 59, 59, 999)
+    events.push({
+      id: task.id,
+      kind: 'task',
+      title: task.label,
+      start,
+      end,
+      allDay: true,
+      done: taskDone[task.id] ?? task.doneByDefault,
+      source: task.source,
+    })
+  }
+
+  for (const meet of meets) {
+    events.push({
+      id: meet.id,
+      kind: 'meet',
+      title: meet.title,
+      start: new Date(meet.start),
+      end: new Date(meet.end),
+      allDay: false,
+    })
+  }
+
+  return events.sort((a, b) => a.start.getTime() - b.start.getTime())
 }

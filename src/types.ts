@@ -1,39 +1,35 @@
-export type PillTone = 'neutral' | 'success' | 'info' | 'warning' | 'red'
-export type DriverRole = 'RACE DIRECTOR' | 'DRIVER'
-export type CircuitStatus = 'done' | 'active' | 'locked'
-export type CardType = 'checkpoint' | 'lap' | 'pit-lane' | 'debrief'
+export type PillTone = 'neutral' | 'success' | 'info' | 'warning' | 'gold' | 'red'
 
-export interface Driver {
-  id: string          // two-letter initials — also the avatar display
+export interface Member {
+  id: string
   name: string
-  role: DriverRole
-  onTrack: boolean    // currently active this circuit
-  lapSubmitted: boolean
-  prOpen: boolean
-  color: string       // avatar background
+  role: string
+  color: string
+  inRoom: boolean
   isCurrentUser?: boolean
 }
 
-export type ChannelId = 'general' | 'laps' | 'pit-lane' | 'help'
-
-export interface Message {
-  id: string
-  authorId: string    // references Driver.id
-  time: string
-  tag?: string
-  content: string
-  channel: ChannelId
-  cardType?: CardType
-  reactions?: number
-  links?: number
+export interface Room {
+  id: RoomId
+  label: string
+  badge?: number
 }
 
-export interface InboxMessage {
+export interface Table {
+  id: string
+  label: string
+  memberIds: string[]
+}
+
+export interface TableMessage {
   id: string
   authorId: string
-  content: string
   time: string
-  platform: string
+  content: string
+  kind?: 'message' | 'meet-live' | 'meet-scheduled' | 'system'
+  meetLabel?: string
+  meetTime?: string
+  meetLink?: string
 }
 
 export interface Task {
@@ -42,54 +38,94 @@ export interface Task {
   source: string
   sourceTone: PillTone
   due: string
+  /** ISO date (YYYY-MM-DD) for calendar placement */
+  dueDate?: string
   doneByDefault: boolean
-  linkedToDebrief?: boolean   // auto-completes when debrief is accepted
-  linkedToPR?: boolean        // auto-completes when prDone is true
 }
 
-export interface CalEvent {
-  label: string
-  sub: string
-  barColor: string
-  date?: number               // day of month, for dot on calendar
-}
-
-export interface Circuit {
+export interface Meet {
   id: string
-  label: string
-  status: CircuitStatus
-}
-
-export interface ActivityItem {
-  time: string
-  driverId: string
-  label: string
-  detail: string
-  tag?: string
-}
-
-export interface CircuitConfig {
-  number: number
-  codename: string
-  description: string
-  deadline: Date
-  lapInstructions: string
-}
-
-export interface LapSubmission {
-  driverId: string
-  projectTitle: string
-  pitch: string
-  prBranch: string
-  prDiff: string
-  tags: string[]
-  baseVotes: number     // current vote count before current user votes
-}
-
-export interface DebriefRequest {
-  requesterId: string
   title: string
-  when: string
-  duration: string
-  description: string
+  start: string
+  end: string
+  hostId?: string
+}
+
+export type CalendarEventKind = 'task' | 'meet' | 'google'
+
+export interface CalendarEvent {
+  id: string
+  kind: CalendarEventKind
+  title: string
+  start: Date
+  end: Date
+  allDay: boolean
+  done?: boolean
+  source?: string
+}
+
+export interface Announcement {
+  id: string
+  authorId: string
+  text: string
+}
+
+export interface OpenPR {
+  id: string
+  authorId: string
+  branch: string
+  status: 'ready' | 'changes'
+  statusLabel: string
+}
+
+export interface MergedPR {
+  id: string
+  text: string
+}
+
+export interface Shoutout {
+  id: string
+  fromId: string
+  toId: string
+  reason: string
+  time: string
+}
+
+export type RoomId = 'general' | 'sessions' | 'help'
+
+export type FeedCardType = 'session-build' | 'table' | 'meet' | 'shoutout'
+
+export interface FeedItem {
+  id: string
+  authorId: string
+  time: string
+  roomId?: RoomId
+  content?: string
+  reactions?: string[]
+  /** Reply to a help thread (root id); posted in #general */
+  threadId?: string
+  /** Root help post marked solved by the asker */
+  helpSolved?: boolean
+  /** Session / meet timing (ISO) */
+  meetStart?: string
+  meetEnd?: string
+  meetId?: string
+  cardType?: FeedCardType
+  // session-build
+  projectTitle?: string
+  pitch?: string
+  tags?: string[]
+  baseVotes?: number
+  // table
+  tableId?: string
+  tableLabel?: string
+  tableMemberIds?: string[]
+  // meet
+  meetLabel?: string
+  meetCount?: number
+  meetLink?: string
+  invitedMemberIds?: string[]
+  // shoutout
+  shoutoutTargetId?: string
+  shoutoutReason?: string
 }
